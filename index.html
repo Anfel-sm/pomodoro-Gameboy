@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Game Boy Pomodoro</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* --- MAKING IT FULL SCREEN --- */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden; 
+            background-color: #4A4A4A; 
+        }
+
+        /* --- THE GAME BOY SHELL --- */
+        .gameboy {
+            background-color: #c2bbc0ad; 
+            width: 100%; 
+            height: 100%; 
+            padding: 20px; 
+            border-radius: 0px; 
+            border: none; 
+            margin: 0; 
+            box-shadow: none; 
+            font-family: 'Press Start 2P', cursive; 
+            display: flex; 
+            flex-direction: column; 
+            box-sizing: border-box; 
+        }
+
+        /* --- THE SCREEN AREA --- */
+        .screen-container {
+            background-color: #4A4A4A; 
+            padding: 1px 15px 10px 15px; 
+            border-radius: 10px; 
+            margin-bottom: 20px; 
+            box-shadow: inset 0 0 15px #030303;
+            flex-grow: 0; 
+            height: 60vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .power-light {
+            width: 8px; 
+            height: 8px; 
+            background-color: #ff3333; 
+            border-radius: 50%; 
+            margin-bottom: 10px; 
+            box-shadow: 0 0 5px #ff3333; 
+            transition: background-color 0.3s; 
+        }
+
+        .power-light.off {
+            background-color: #663333; 
+            box-shadow: none; 
+        }
+
+        .screen {
+            background-color: #91a82b; 
+            color: #0F380F; 
+            padding: 20px; 
+            border: 3px solid #2D2D2D; 
+            text-align: center; 
+            
+            /* NEW: This keeps the notebook inside the green screen */
+            position: relative; 
+            
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            background-image: repeating-linear-gradient(
+                0deg, 
+                rgba(0, 0, 0, 0.1), 
+                rgba(0, 0, 0, 0.1) 2px, 
+                transparent 2px, 
+                transparent 4px 
+            );
+        }
+
+        .screen-label {
+            font-size: 10px; 
+            margin-bottom: 10px; 
+        }
+
+        #time-display {
+            font-size: 8vmin; 
+            margin-bottom: 20px; 
+            letter-spacing: 2px; 
+        }
+
+        .status-bar {
+            display: flex; 
+            justify-content: space-between; 
+            font-size: 10px; 
+            width: 100%; 
+        }
+
+        /* --- THE CONTROLS --- */
+        .controls {
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-top: 20px; 
+            padding: 0 10px; 
+            flex-shrink: 0; 
+        }
+
+        /* D-Pad (FIXED missing brackets) */
+        .dpad {
+            position: relative; 
+            width: 25vmin; 
+            height: 25vmin; 
+        }
+
+        .dpad-center {
+            position: absolute; 
+            top: 8.5vmin; 
+            left: 8.5vmin; 
+            width: 8vmin; 
+            height: 8vmin; 
+            background-color: #2D2D2D; 
+            z-index: 2; 
+            box-shadow: 1px 2px 0px #4A4A4A, inset 0 0 4px #030303; 
+        }
+
+        .dpad-vertical, .dpad-horizontal {
+            position: absolute; 
+            background-color: #2D2D2D; 
+            border-radius: 3px; 
+            box-shadow: 0px 1px 0px #4A4A4A, inset 0 0 15px #030303; 
+        }
+
+        .dpad-vertical {
+            width: 8vmin; 
+            height: 25vmin; 
+            left: 8.5vmin; 
+            top: 0; 
+        }
+
+        .dpad-horizontal {
+            width: 25vmin; 
+            height: 8vmin; 
+            top: 8.5vmin; 
+            left: 0; 
+        }
+
+        /* A & B Buttons (FIXED extra brackets) */
+        .ab-buttons {
+            display: flex; 
+            transform: rotate(-25deg); 
+            gap: 3vmin; 
+            margin-top: -10px; 
+        }
+
+        .btn-ab {
+            width: 14vmin; 
+            height: 14vmin; 
+            background-color: #961a52; 
+            color: #D6D6D6; 
+            border-radius: 50%; 
+            border: none; 
+            font-family: 'Press Start 2P', cursive; 
+            font-size: 4vmin; 
+            cursor: pointer; 
+            box-shadow: 2px 3px 0px #574e4e, inset 0 0 15px #1f0707;
+            transition: transform 0.1s, box-shadow 0.1s; 
+        }
+
+        .btn-ab:active {
+            transform: translateY(2px); 
+            box-shadow: 0px 1px 0px #4A4A4A, inset 0 0 15px #030303; 
+        }
+
+        /* Start & Select Buttons */
+        .start-select {
+            display: flex; 
+            justify-content: center; 
+            gap: 6vmin; 
+            margin-top: 4vmin; 
+            transform: rotate(-25deg); 
+            margin-left: 60px; 
+            flex-shrink: 0; 
+        }
+
+        .btn-ss {
+            width: 60px; 
+            height: 30px; 
+            background-color: #7A7A7A; 
+            color: #3D3D3D; 
+            border-radius: 6px; 
+            border: none; 
+            font-family: 'Press Start 2P', cursive; 
+            font-size: 9px; 
+            cursor: pointer; 
+            padding-top: 2px; 
+            box-shadow: 0px 1px 0px #4A4A4A, inset 0 0 2px #030303; 
+        }
+
+        .btn-ss:active {
+            transform: translateY(1px); 
+            box-shadow: 0px 1px 0px #4A4A4A; 
+        }
+
+        /* --- THE INSTRUCTION NOTEBOOK --- */
+        .notebook-popup {
+            display: none; 
+            
+            /* Position it over the green screen */
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            z-index: 10; 
+            
+            /* THE PAPER COLOR */
+            background-color: #fdf6e3; 
+            
+            /* THE LINES TRICK! Repeating gradient for blue lines */
+            background-image: repeating-linear-gradient(
+                transparent, 
+                transparent 19px, 
+                #aec5e3 20px 
+            );
+            
+            padding: 25px 20px 20px 40px; 
+            box-sizing: border-box;
+            
+            /* Typography */
+            font-family: 'Press Start 2P', cursive;
+            color: #2b2b2b;
+            line-height: 20px; /* Matches the 20px line height of gradient */
+            font-size: 8px; 
+            
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            overflow-y: auto; 
+        }
+
+        /* THE RED MARGIN LINE */
+        .notebook-popup::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 30px; 
+            width: 2px;
+            background-color: #e8826b; 
+        }
+
+        /* The spiral binding holes */
+        .notebook-popup::after {
+            content: '';
+            position: absolute;
+            top: 15px;
+            bottom: 15px;
+            left: 8px;
+            width: 12px;
+            background-image: radial-gradient(circle, #4A4A4A 3px, transparent 4px);
+            background-size: 12px 20px;
+            background-position: center;
+        }
+
+        .notebook-x {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #555;
+        }
+
+        .notebook-title {
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #3f3f3f;
+            text-decoration: underline;
+        }
+
+        .notebook-list {
+            list-style-type: none; 
+            padding: 0;
+            margin: 0;
+        }
+
+        .notebook-list li {
+            margin-bottom: 15px; 
+        }
+
+        .key {
+            background-color: #e8e8e8;
+            border: 1px solid #555;
+            padding: 2px 4px;
+            border-radius: 3px;
+            box-shadow: 1px 1px 0px #555;
+            margin-right: 5px;
+            color: #1a1a1a;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="gameboy">
+        
+        <div class="screen-container">
+            <div class="power-light off" id="power-led"></div>
+            
+            <div class="screen">
+                
+                <!-- THE NOTEBOOK POPUP -->
+                <div id="notebook" class="notebook-popup">
+                    <div class="notebook-x" onclick="closeNotebook()">✕</div>
+                    <div class="notebook-title">HOW TO USE THE POMODORO (it looks like a gameboy bl3ani :3 )</div>
+                    
+                    <ul class="notebook-list">
+                        <li><span class="key">A:</span> START / PAUSE</li>
+                        <li><span class="key">SELECT:</span> CYCLE TIMES (5, 25, 30, 50)</li>
+                        <li><span class="key">START:</span> RESET TO WORK</li>
+                        <li><span class="key">Arrow up and down :</span> ADD / SUB 1 MIN</li>
+                        <li><span class="key">Arrow left and right:</span> SWITCH WORK / BREAK</li>
+                        <li><span class="key">B :</span> OPEN / CLOSE NOTE</li>
+                    </ul>
+                </div>
+
+                <div class="screen-label">POMODORO</div>
+                <div id="time-display">25:00</div>
+                <div class="status-bar">
+                    <span id="mode-display">WORK</span>
+                    <span id="status-display">READY</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="dpad">
+                <div class="dpad-vertical">
+                    <button class="dpad-btn" onclick="addTime(1)" style="position:absolute; top:0; width:8.5vmin; height:8.5vmin; background:transparent; border:none; cursor:pointer;"></button>
+                    <button class="dpad-btn" onclick="addTime(-1)" style="position:absolute; bottom:0; width:8.5vmin; height:8.5vmin; background:transparent; border:none; cursor:pointer;"></button>
+                </div>
+                <div class="dpad-horizontal">
+                    <button class="dpad-btn" onclick="switchMode('work')" style="position:absolute; left:0; width:8.5vmin; height:8.5vmin; background:transparent; border:none; cursor:pointer;"></button>
+                    <button class="dpad-btn" onclick="switchMode('break')" style="position:absolute; right:0; width:8.5vmin; height:8.5vmin; background:transparent; border:none; cursor:pointer;"></button>
+                </div>
+                <div class="dpad-center"></div>
+            </div>
+
+            <div class="ab-buttons">
+                <!-- B BUTTON NOW OPENS NOTEBOOK -->
+                <button class="btn-ab" onclick="toggleNotebook()">B</button>
+                <button class="btn-ab" id="btn-a" onclick="toggleTimer()">A</button>
+            </div>
+        </div>
+
+        <div class="start-select">
+            <!-- SELECT NOW CYCLES TIMES -->
+            <button class="btn-ss" onclick="cycleSelect()">SELECT</button>
+            <button class="btn-ss" onclick="switchMode('work')">START</button>
+        </div>
+
+    </div>
+
+    <script>
+        let timeLeft = 25 * 60; 
+        let timerInterval = null; 
+        let isRunning = false; 
+        let currentMode = 'work'; 
+
+        // --- THE SELECT BUTTON MENU ---
+        const timeOptions = [5, 25, 30, 50];
+        let currentOptionIndex = 1; // Start at 25
+
+        const display = document.getElementById('time-display');
+        const modeDisplay = document.getElementById('mode-display');
+        const statusDisplay = document.getElementById('status-display');
+        const powerLed = document.getElementById('power-led');
+
+        function updateDisplay() {
+            let minutes = Math.floor(timeLeft / 60); 
+            let seconds = timeLeft % 60; 
+            
+            if (seconds < 10) seconds = "0" + seconds; 
+            if (minutes < 10) minutes = "0" + minutes; 
+            
+            display.textContent = minutes + ":" + seconds;
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timerInterval); 
+                timerInterval = null; 
+                isRunning = false; 
+                statusDisplay.textContent = "PAUSED"; 
+                powerLed.classList.add('off'); 
+            } else {
+                timerInterval = setInterval(function() {
+                    timeLeft--; 
+                    updateDisplay(); 
+
+                    if (timeLeft === 0) {
+                        clearInterval(timerInterval); 
+                        timerInterval = null; 
+                        isRunning = false; 
+                        statusDisplay.textContent = "DONE!"; 
+                        powerLed.classList.add('off'); 
+                        alert(currentMode === 'work' ? "🍅 Break time!" : "☕ Back to work!");
+                    }
+                }, 1000); 
+                
+                isRunning = true; 
+                statusDisplay.textContent = "PLAY"; 
+                powerLed.classList.remove('off'); 
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval); 
+            timerInterval = null; 
+            isRunning = false; 
+            timeLeft = (currentMode === 'work') ? 25 * 60 : 5 * 60;
+            statusDisplay.textContent = "READY"; 
+            powerLed.classList.add('off'); 
+            updateDisplay(); 
+        }
+
+        function switchMode(mode) {
+            currentMode = mode; 
+            resetTimer(); 
+            modeDisplay.textContent = (mode === 'work') ? "WORK" : "BREAK";
+        }
+
+        function addTime(minutes) {
+            if (!isRunning) { 
+                timeLeft += (minutes * 60); 
+                if (timeLeft < 60) timeLeft = 60; 
+                updateDisplay(); 
+            }
+        }
+
+        // --- SELECT CYCLING LOGIC ---
+        function cycleSelect() {
+            if (isRunning) return; // Can't change while playing
+
+            currentOptionIndex++; // Move to next number
+            
+            if (currentOptionIndex >= timeOptions.length) {
+                currentOptionIndex = 0; // Loop back to start
+            }
+
+            let chosenMinutes = timeOptions[currentOptionIndex];
+            timeLeft = chosenMinutes * 60;
+            
+            modeDisplay.textContent = chosenMinutes + " MIN";
+            statusDisplay.textContent = "READY";
+            updateDisplay();
+        }
+
+        // --- NOTEBOOK LOGIC ---
+        function toggleNotebook() {
+            const notebook = document.getElementById('notebook');
+            
+            // Don't open notebook if timer is running
+            if (isRunning && notebook.style.display !== 'block') return; 
+            
+            if (notebook.style.display === 'block') {
+                notebook.style.display = 'none';
+            } else {
+                notebook.style.display = 'block';
+            }
+        }
+
+        function closeNotebook() {
+            document.getElementById('notebook').style.display = 'none';
+        }
+
+        updateDisplay();
+    </script>
+
+</body>
+</html>
