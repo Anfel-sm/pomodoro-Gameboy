@@ -1,1 +1,1 @@
-well just click on the B button you will know what to do 
+Just click on the B button; you'll know what to do.
